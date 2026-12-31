@@ -289,7 +289,7 @@ main{padding-block:16px 100px}
       </form>
       <div>
         <p class="banner" style="margin-top:0">Lançar gasto avulso é opcional: anote só o que quiser acompanhar. No começo do mês, <a href="#importar">importe o extrato</a> se quiser ver o resto.</p>
-        <div class="panel"><h2 id="lmTitle">Este mês</h2><div class="figs" id="lmFigs"></div><details class="fold" id="lmFold"><summary><span><b>Lançamentos</b><small id="lmSum"></small></span></summary><p class="sub">Toque num lançamento para corrigir ou excluir.</p><div id="lmCiclo"></div><ul class="items" id="lmList"></ul></details></div>
+        <details class="panel fold" id="lmFold" hidden><summary><span><b>Corrigir um lançamento</b><small id="lmSum"></small></span></summary><p class="sub">Toque no item para corrigir ou excluir.</p><div id="lmCiclo"></div><ul class="items" id="lmList"></ul></details>
       </div>
     </div>
   </section>
@@ -455,14 +455,11 @@ function itemRow(l){const c=cat(l.cat),inn=l.tipo==='entrada';
   return `<li><button class="it" data-edit="${esc(l.id)}" style="--c:${col(l.cat)}"><i class="dot"></i><span>${esc(l.desc||c.n)}<small>${esc(fD(l.date))} · ${esc(l.desc?c.n:'')}${l.desc?' · ':''}${esc(inn?'entrada':PN[l.pag]||l.pag||'')}</small></span><span class="val${inn?' ent':''}">${inn?'+ ':''}${esc(R(l.valor))}</span></button></li>`}
 const nItens=n=>n?`${n} ${n===1?'item':'itens'} neste mês`:'Nenhum neste mês';
 /* Listas recolhidas por padrão; cada aparelho lembra se você deixou aberta. */
-const fold={lanc:false,mes:false,pagas:false,guard:false};try{Object.assign(fold,JSON.parse(localStorage.getItem('mg-fold')||'{}'))}catch(e){}
+const fold={mes:false,pagas:false,guard:false};try{Object.assign(fold,JSON.parse(localStorage.getItem('mg-fold')||'{}'))}catch(e){}
 const setFold=(k,v)=>{fold[k]=v;try{localStorage.setItem('mg-fold',JSON.stringify(fold))}catch(e){}};
-$('#lmFold').open=!!fold.lanc;$('#lmFold').addEventListener('toggle',e=>setFold('lanc',e.target.open));
 $('#mOut').addEventListener('toggle',e=>{const q={mFold:'mes',pFold:'pagas',gFold:'guard'}[e.target.id];if(q&&e.target.isConnected)setFold(q,e.target.open)},true);
-function renderLancList(){const k=cur(),r=res(k);const lv=livreAgora(r);$('#lmTitle').textContent=cap(MES[mi(k)%12]);$('#lmCiclo').innerHTML=avisoCiclo(k);
-  $('#lmFigs').innerHTML=`<div><small>Livre no mês</small><b class="${r.livre<0?'negc':''}">${esc(R(r.livre))}</b></div><div><small>Já lançado</small><b>${esc(R(r.vari))}</b></div><div><small>${lv<0?'Falta no mês':'Livre para gastar'}</small><b class="${lv<0?'negc':''}">${esc(R(Math.abs(lv)))}</b></div>${r.fix.length?`<div><small>Falta pagar</small><b class="${r.pend?'':'pos'}">${esc(r.pend?R(r.pend):'Tudo pago')}</b></div>`:''}${r.vr?`<div><small>Saldo do VR</small><b>${esc(R(r.vrS))}</b></div>`:''}`;
-  $('#lmSum').textContent=nItens(r.ls.length);
-  $('#lmList').innerHTML=r.ls.length?r.ls.map(itemRow).join(''):`<li><p class="empty">Nenhum lançamento em ${esc(MES[mi(k)%12])} ainda. O primeiro Uber já aparece aqui.</p></li>`}
+/* A lista fica recolhida: serve só para corrigir ou excluir. O acompanhamento do mês é na aba Mês. */
+function renderLancList(){const k=cur(),r=res(k);$('#lmFold').hidden=!r.ls.length;$('#lmCiclo').innerHTML=avisoCiclo(k);$('#lmSum').textContent=nItens(r.ls.length);$('#lmList').innerHTML=r.ls.map(itemRow).join('')}
 $('#tipo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.tipo=b.dataset.tipo;st.cat=null;renderForm()});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.cat=b.dataset.cat;renderForm()});
 $('#pag').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.pag=b.dataset.pag;try{localStorage.setItem('mg-pag',st.pag)}catch(x){}renderForm()});
@@ -601,19 +598,20 @@ $('#v-fixos').addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.dataset.df&&arm(b,'Confirmar')){try{await db.doc('fixos/'+b.dataset.df).delete();toast('Fixo excluído','ok')}catch(x){toast('Erro ao excluir','err')}}});
 
 /* ---------- Histórico ---------- */
-function months(){const k=cur();let first=k;L.forEach(l=>{const m=cyc(l.date);if(okYM(m)&&m<first)first=m});if(mi(k)-mi(first)>23)first=ymAdd(k,-23);
+const mes1=()=>L.reduce((a,l)=>{const m=cyc(l.date);return okYM(m)&&m<a?m:a},cur());
+function months(){const k=cur();let first=mes1();if(mi(k)-mi(first)>23)first=ymAdd(k,-23);
   const a=[];for(let i=mi(first);i<=mi(k);i++)a.push(ymFrom(i));return a}
 /* Seu ano: linhas de receita, despesas (contas fixas + gastos lançados) e investimento, sem o VR.
    Meses de antes do app vêm de config/hist { meses: {aaaa-mm: {rec, desp, inv}}, notas: {aaaa: texto} }; os outros saem de res(). */
-let H={};const AN={y:null,i:null,open:false,g:null,ant:null};
+let H={};const AN={y:null,i:null,open:false,g:null,ant:null,ini:null};
 const SER=[['rec','Receita'],['desp','Despesas'],['inv','Investimento']];
 const R0=n=>Math.round(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
-function anoPt(k){const h=H.meses?.[k];if(h)return{k,rec:h.rec||0,desp:h.desp||0,inv:h.inv||0};if(k<months()[0])return null;const r=res(k),fut=k>cur();
+function anoPt(k){const h=H.meses?.[k];if(h)return{k,rec:h.rec||0,desp:h.desp||0,inv:h.inv||0};if(k<AN.ini)return null;const r=res(k),fut=k>cur();
   return r.has?{k,fut,now:k===cur(),rec:r.inT,desp:r.fixT+(fut?0:r.vari),inv:fut?null:r.inv}:null}
-const anos=()=>[...new Set([...Object.keys(H.meses||{}).filter(okYM),...months()].map(k=>k.slice(0,4)))].sort();
+const anos=()=>{const ys=new Set(Object.keys(H.meses||{}).filter(okYM).map(k=>k.slice(0,4)));for(let y=+AN.ini.slice(0,4);y<=+cur().slice(0,4);y++)ys.add(String(y));return[...ys].sort()};
 /* No começo do ano ainda há pouco para ver: até março, abre no ano anterior. */
 const anoPad=ys=>{const c=cur(),ant=String(c.slice(0,4)-1);return +c.slice(5)<4&&ys.includes(ant)?ant:c.slice(0,4)};
-function renderAno(){const out=$('#anoOut'),ys=anos(),y=ys.includes(AN.y)?AN.y:anoPad(ys),p=Array.from({length:12},(_,i)=>anoPt(y+'-'+pad(i+1)));
+function renderAno(){AN.ini=mes1();const out=$('#anoOut'),ys=anos(),y=ys.includes(AN.y)?AN.y:anoPad(ys),p=Array.from({length:12},(_,i)=>anoPt(y+'-'+pad(i+1)));
   $('#anoSel').hidden=ys.length<2;$('#anoSel').innerHTML=ys.map(a=>`<button type="button" data-ano="${a}" aria-pressed="${a===y}">${a}</button>`).join('');
   const W=Math.max(240,out.clientWidth),A=W<480?220:280,l=46,r=16,t=10,b=26,mx=Math.max(100,...p.flatMap(x=>x?[x.rec,x.desp,x.inv||0]:[]));
   const s=[50,100,200,500,1000,2000,5000,10000,20000,50000,100000].find(n=>mx/n<=5)||Math.ceil(mx/5),top=Math.ceil(mx/s)*s;
