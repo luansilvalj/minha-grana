@@ -90,7 +90,7 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);b
 .dot{width:12px;height:12px;border-radius:50%;background:light-dark(var(--c),color-mix(in srgb,var(--c) 65%,#fff))}
 .it span small{display:block;color:var(--mut);font-size:13px}
 .val{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.val.in{color:var(--inv)}
+.val.ent{color:var(--inv)}
 .empty{color:var(--mut);padding:8px 0;margin:0}
 .mnav{display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .mnav h2{font-size:clamp(22px,4vw,28px);flex:1;text-align:center}
@@ -452,7 +452,7 @@ function renderForm(){
   $('#fsave').textContent=st.edit?'Salvar alteração':'Salvar';$('#fcancel').hidden=$('#fdel').hidden=!st.edit}
 function resetForm(){st.edit=null;st.cat=null;st.tipo='saida';$('#fval').value='';$('#fdesc').value='';$('#fdate').value=today();renderForm()}
 function itemRow(l){const c=cat(l.cat),inn=l.tipo==='entrada';
-  return `<li><button class="it" data-edit="${esc(l.id)}" style="--c:${col(l.cat)}"><i class="dot"></i><span>${esc(l.desc||c.n)}<small>${esc(fD(l.date))} · ${esc(l.desc?c.n:'')}${l.desc?' · ':''}${esc(inn?'entrada':PN[l.pag]||l.pag||'')}</small></span><span class="val${inn?' in':''}">${inn?'+ ':''}${esc(R(l.valor))}</span></button></li>`}
+  return `<li><button class="it" data-edit="${esc(l.id)}" style="--c:${col(l.cat)}"><i class="dot"></i><span>${esc(l.desc||c.n)}<small>${esc(fD(l.date))} · ${esc(l.desc?c.n:'')}${l.desc?' · ':''}${esc(inn?'entrada':PN[l.pag]||l.pag||'')}</small></span><span class="val${inn?' ent':''}">${inn?'+ ':''}${esc(R(l.valor))}</span></button></li>`}
 const nItens=n=>n?`${n} ${n===1?'item':'itens'} neste mês`:'Nenhum neste mês';
 /* Listas recolhidas por padrão; cada aparelho lembra se você deixou aberta. */
 const fold={lanc:false,mes:false,pagas:false,guard:false};try{Object.assign(fold,JSON.parse(localStorage.getItem('mg-fold')||'{}'))}catch(e){}
@@ -738,7 +738,7 @@ function renderImp(){const box=$('#impOut');if(!IMP){box.innerHTML='';return}if(
    ${warn?`<p class="note" style="background:color-mix(in srgb,var(--var) 12%,var(--bg));border-color:color-mix(in srgb,var(--var) 40%,var(--bg))">${warn} ${warn>1?'itens pedem':'item pede'} sua conferência (em laranja).</p>`:''}
    <ul class="items">${rs.map((r,i)=>`<li class="ir${r.on?'':' off'}"><input type="checkbox" data-ion="${i}"${r.on?' checked':''} aria-label="Incluir ${esc(r.desc)}"><div><b>${esc(r.desc)}</b><small>${esc(fD(r.date))} · conta para ${esc(sh(r.k))} · bloco ${esc(blkName(r.b))}</small>
      <select data-isel="${i}" aria-label="Classificação de ${esc(r.desc)}">${impOpts(r)}</select><small class="why ${r.dup?'warn':r.sel!==r.sug?'ok':r.cls}">${esc(r.dup||(r.sel!==r.sug?'Sua escolha: vira regra para as próximas':r.why))}</small></div>
-     <span class="val${r.ent?' in':''}">${r.ent?'+ ':''}${esc(R(r.valor))}</span></li>`).join('')}</ul>
+     <span class="val${r.ent?' ent':''}">${r.ent?'+ ':''}${esc(R(r.valor))}</span></li>`).join('')}</ul>
    <div class="acts" style="margin-top:14px"><button class="primary big-btn" id="impGo"${on.length?'':' disabled'}>Lançar ${on.length} ${on.length===1?'item':'itens'}</button><button id="impCancel">Cancelar</button></div></div>`}
 $('#impFile').addEventListener('change',async e=>{const f=e.target.files?.[0],m=$('#impMsg');if(!f)return;
   if(!ready){m.textContent='Espere seus dados carregarem e escolha o arquivo de novo.';e.target.value='';return}
